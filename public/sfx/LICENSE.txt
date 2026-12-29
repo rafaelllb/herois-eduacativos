@@ -1,0 +1,6 @@
+Efeitos sonoros CC0 1.0 (domínio público), obtidos em opengameart.org em 2026-12-29:
+  /content/swishes-sound-pack                                 shoot*, swish*
+  /content/rpg-sound-pack                                     jump*, cloth
+  /content/100-cc0-sfx e /content/100-cc0-metal-and-wood-sfx   stick*, thud*, slam, creak*, splash
+  /content/different-steps-on-wood-stone-leaves-gravel-and-mud step, grit
+  /content/wind-whoosh-loop                                   wind

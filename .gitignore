@@ -1,0 +1,7 @@
+# [2026-12-29] Criado: fora do repositório o que é gerado ou local — Rafael Brito
+node_modules/
+dist/
+__pycache__/
+*.log
+.env*
+.claude/
