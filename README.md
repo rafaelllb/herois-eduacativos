@@ -1,6 +1,6 @@
-# WEBLINE — Swing City
+# Minha Cidade
 
-Jogo de balançar na teia (desktop). Three.js (WebGL2) + Vite. Cidade e texturas procedurais; efeitos sonoros são gravações CC0; o corpo do herói é um modelo CC0 (Quaternius, Universal Animation Library) em `public/models/`, com o traje pintado por shader.
+Jogo educativo de explorar o Recife (desktop). Three.js (WebGL2) + Vite. Cidade e texturas procedurais; efeitos sonoros são gravações CC0; o corpo do herói é um modelo CC0 (Quaternius, Universal Animation Library) em `public/models/`, com o traje pintado por shader.
 
 **Instalar:** Node 22+ e `npm install`.
 **Rodar:** `iniciar.bat` (build + servidor local + Edge em tela cheia). Dev: `npm run dev`.

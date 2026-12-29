@@ -204,7 +204,7 @@ function applyLobby({ players: count, colors }) {
   players.forEach((p, i) => {
     // [2026-12-29] Criado: troca de personagem (aparência + atributos físicos) — Rafael Brito
     const { char } = colors[i];
-    if (p.char !== char) { scene.remove(p.hero.root); p.hero = CHARACTERS[char].make(scene); p.char = char; p.web.release(); }
+    if (p.char !== char) { scene.remove(p.hero.root); p.hero.dispose?.(); p.hero = CHARACTERS[char].make(scene); p.char = char; p.web.release(); }
     p.player.stats = CHARACTERS[char].stats;
     p.hero.setColors(colors[i]);
   });
@@ -256,12 +256,9 @@ function startGame(kind) {
   }
   for (const v of views) { v.rig.yaw = city.startYaw ?? 0; v.rig.pitch = -0.12; v.rig.extra = 0; v.rig.initialized = false; }
   $('timer').style.display = race ? '' : 'none';
-  $('hint').innerHTML = game.count > 1
-    ? '<div><kbd>J1</kbd> WASD · <kbd>E</kbd> balançar · <kbd>Espaço</kbd> pular</div><div><kbd>J2</kbd> setas · <kbd>K</kbd> balançar · <kbd>J</kbd> pular (ou controle)</div><div>Parede: <kbd>V</kbd>/<kbd>H</kbd>/<kbd>Y</kbd> alterna escalar e correr</div>'
-    : '<div><kbd>Mouse E</kbd>/<kbd>E</kbd>/<kbd>RT</kbd> balançar · <kbd>Q</kbd>/<kbd>LT</kbd> web-zip · <kbd>Espaço</kbd>/<kbd>A</kbd> pular</div><div><kbd>Shift</kbd> correr · <kbd>Ctrl</kbd> mergulho · <kbd>R</kbd> reposicionar</div><div>Parede: <kbd>Shift</kbd> escala rápido · <kbd>V</kbd>/<kbd>Y</kbd> escalar ou correr · <kbd>Ctrl</kbd> soltar</div>';
-  if (active().some((p) => p.player.stats.roll)) {
-    $('hint').innerHTML += '<div><b>Coandu:</b> <kbd>E</kbd>/<kbd>RT</kbd> (J2 <kbd>K</kbd>) rola longe · de novo para · <kbd>Shift</kbd> dispara</div>';
-  }
+  // [2026-12-29] Alterado: dica de uma linha, só o essencial de cada personagem em jogo — Rafael Brito
+  const tip = (p) => (p.player.stats.roll ? `<kbd>${p.i ? 'K' : 'E'}</kbd>rolar <kbd>Shift</kbd>disparar` : `<kbd>${p.i ? 'K' : 'E'}</kbd>balançar <kbd>Shift</kbd>correr`);
+  $('hint').innerHTML = `${active().map((p) => `${game.count > 1 ? `J${p.i + 1} ` : ''}${tip(p)}`).join(' &nbsp;·&nbsp; ')} &nbsp;·&nbsp; <kbd>M</kbd>mapa <kbd>Esc</kbd>pausa`;
   document.body.classList.add('playing');
   show('menu', false); show('over', false); show('pause', false);
   document.activeElement?.blur?.();
@@ -299,6 +296,7 @@ function gameOver() {
   show('over', true); document.body.classList.remove('playing');
   if (document.pointerLockElement) document.exitPointerLock();
 }
+$('btnKeys').onclick = () => $('btnKeys').setAttribute('aria-expanded', String($('keys').classList.toggle('open')));
 $('btnRace').onclick = () => startGame('race');
 $('btnFree').onclick = () => startGame('free');
 $('btnAgain').onclick = () => startGame('race');
@@ -306,9 +304,9 @@ $('btnMissions').onclick = () => startGame('missions');
 if (edu) {                                                   // nível das contas
   for (const [key, text] of Object.entries(LEVELS)) {
     const b = document.createElement('button');
-    b.className = `alt${key === edu.level ? ' sel' : ''}`; b.textContent = text;
+    b.className = key === edu.level ? 'sel' : ''; b.textContent = text;
     b.onclick = () => { edu.level = key; for (const o of $('levels').querySelectorAll('button')) o.classList.toggle('sel', o === b); };
-    $('levels').appendChild(b);
+    $('levels').querySelector('.btns').appendChild(b);
   }
 } else { $('levels').style.display = $('btnMissions').style.display = 'none'; }
 $('btnMenu').onclick = toMenu;
@@ -333,7 +331,7 @@ for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => audio.re
 const lobby = createLobby($('lobby'), applyLobby);
 for (const [key, label] of Object.entries(MAPS)) {
   const b = document.createElement('button');
-  b.className = `alt${key === mapName ? ' sel' : ''}`; b.textContent = label;
+  b.className = key === mapName ? 'sel' : ''; b.textContent = label.replace('Recife · ', '').replace('Cidade do futuro', 'Futuro');
   b.onclick = () => {
     if (key === mapName) return;
     try { localStorage.setItem('webline.map', key); } catch { /* sem armazenamento: o parâmetro na URL basta */ }
@@ -544,11 +542,11 @@ function updateHUD() {
   }
   if (edu) {
     const d = edu.danger, m = edu.mission;
-    $('quest').textContent = d ? `⚠ Ajude: ${d.title} (luz vermelha)` : m ? `🎯 Vão até: ${m.name}` : game.kind === 'free' ? '🧭 Explorem e leiam as placas' : '';
+    $('quest').textContent = d ? `⚠ Ajude: ${d.title} (luz vermelha)` : m ? `🎯 Vão até: ${m.name}` : game.kind === 'free' ? 'Explorem e leiam as placas' : '';
     $('quest').classList.toggle('danger', !!d);
-    $('readCount').textContent = `Pontos turísticos lidos: ${edu.readCount}/${signs.landmarks.length}`;
+    $('readCount').textContent = `Placas ${edu.readCount}/${signs.landmarks.length}`;
   }
-  if (game.hintT > 28) $('hint').style.opacity = Math.max(0, 0.75 - (game.hintT - 28) * 0.25);
+  if (game.hintT > 10) $('hint').style.opacity = Math.max(0, 0.75 - (game.hintT - 10) * 0.4);
 }
 
 // ---------- Resolução dinâmica ----------

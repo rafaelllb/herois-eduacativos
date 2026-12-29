@@ -81,6 +81,7 @@ export class Player {
     this.wish.set(wx, 0, wz);
 
     this.clock += dt;
+    this.sprinting = !!ctl.sprint;
     this.swimming = !!this.water && !rope.active && !zip.active && !this.isLand(p.x, p.z)
       && p.y < (this.surface = this.water.waterAt(p.x, p.z, this.clock)) + 0.25;
     this.coyote = this.grounded ? 0.12 : Math.max(0, this.coyote - dt);

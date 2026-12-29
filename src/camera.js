@@ -28,14 +28,17 @@ export class CameraRig {
     this.yaw -= look.x * sensitivity;
     this.pitch = clamp(this.pitch - look.y * sensitivity, -1.25, 1.35);
 
-    const pivot = this._p.copy(pl.prev).lerp(pl.pos, alpha); pivot.y += 0.9;
+    // [2026-12-29] Alterado: o personagem pode trazer o próprio enquadramento (stats.cam) — Rafael Brito
+    const own = pl.stats?.cam;
+    const pivot = this._p.copy(pl.prev).lerp(pl.pos, alpha); pivot.y += own?.lift ?? 0.9;
     const sp = pl.speed, hs = pl.hSpeed;
 
     // Recentralização suave do yaw (só em movimento rápido e sem input de mouse).
-    if (hs > 11 && idleLook > 0.9 && pl.state !== 'wall') {
+    if (hs > (own ? 6 : 11) && idleLook > (own ? 0.35 : 0.9) && pl.state !== 'wall') {
       const target = Math.atan2(-pl.vel.x, -pl.vel.z);
       let d = target - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      this.yaw += d * (1 - Math.exp(-dt * 1.3 * smoothstep(11, 30, hs)));
+      // Vindo na direção da câmera (tecla para trás) ela não gira: senão o comando entraria em círculo.
+      if (!own || Math.abs(d) < 2.4) this.yaw += d * (1 - Math.exp(-dt * (own ? own.follow * smoothstep(6, 20, hs) : 1.3 * smoothstep(11, 30, hs))));
     }
 
     // [2026-12-29] Na parede, sem input de câmera, vira de frente para ela (os controles ficam intuitivos).
@@ -45,7 +48,7 @@ export class CameraRig {
     }
 
     const speedK = smoothstep(8, 75, sp);
-    this.dist = damp(this.dist, (pl.state === 'swim' ? 6 : 8) + speedK * 4.5 + (pl.state === 'wall' ? 1 : 0) + this.extra, 4, dt);
+    this.dist = damp(this.dist, (pl.state === 'swim' ? 6 : own?.dist ?? 8) + speedK * (own?.stretch ?? 4.5) + (pl.state === 'wall' ? 1 : 0) + this.extra, 4, dt);
     const targetFov = 68 + 34 * speedK + (pl.diving ? 8 : 0) + (pl.state === 'zip' ? 10 : 0);
     this.fov = damp(this.fov, targetFov, 3.2, dt);
 
@@ -53,11 +56,13 @@ export class CameraRig {
     this.fwd.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
     const right = this._r.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
 
-    const desired = this._d.copy(pivot).addScaledVector(this.fwd, -this.dist).addScaledVector(right, 0.9);
+    const desired = this._d.copy(pivot).addScaledVector(this.fwd, -this.dist).addScaledVector(right, own?.side ?? 0.9);
     desired.y += 0.35;
     if (!this.initialized) { this.pos.copy(desired); this.initialized = true; }
     // Lag maior no eixo da velocidade, menor lateralmente.
     const lam = lerp(14, 7, speedK);
+    // Personagem próprio: a câmera é levada junto com a velocidade, sem ficar para trás na disparada.
+    if (own) this.pos.addScaledVector(pl.vel, dt * own.carry);
     this.pos.x = damp(this.pos.x, desired.x, lam, dt);
     this.pos.y = damp(this.pos.y, desired.y, lam, dt);
     this.pos.z = damp(this.pos.z, desired.z, lam, dt);

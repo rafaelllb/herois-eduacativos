@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { R } from './player.js';
+import { Bolts } from './bolts.js';
 import { damp, clamp, smoothstep, mulberry32 } from './util.js';
 
 const V = THREE.Vector3;
@@ -76,6 +77,10 @@ export class CritterHero {
     const body = fur(c.body), belly = fur(c.belly), face = fur(c.face), nose = fur(c.nose), paw = fur(c.paw);
     const white = fur('#f6f4ee'), black = new THREE.MeshStandardMaterial({ color: '#0c0a09', roughness: 0.2 }), dark = fur('#453c33');
 
+    // [2026-12-29] Alterado: no coandu a cor "Traje" é a pelagem e os espinhos; barriga, rosto e patas são tons dela — Rafael Brito
+    this.pelt = quilled ? { body, belly, face, paw, quill: dark } : null;
+    if (quilled) this.shoe = this.scarf;           // tênis na cor "Detalhes", para não sumirem no pelo
+
     this.root = new THREE.Group();                 // origem = chão sob os pés
     this.body = group(this.root, 0, 0, 0);         // orientação (olha para -Z)
     this.stand = group(this.body, 0, 0, 0);        // corpo em pé
@@ -145,6 +150,7 @@ export class CritterHero {
     this.curl.visible = false;
 
     this.facing = new V(0, 0, -1);
+    this.bolts = quilled ? new Bolts(scene) : null;
     this.handWorld = [new V(), new V()];
     this.stepEvt = 0; this.phase = 0; this.spin = 0; this.squash = 0;
     this.q = new THREE.Quaternion(); this.m = new THREE.Matrix4(); this._v = new V();
@@ -153,8 +159,20 @@ export class CritterHero {
   setColors({ base, accent, glow }) {
     const u = this.suitUniforms;
     u.uBase.value.set(base); u.uAccent.value.set(accent); u.uGlow.value.set(glow);
-    this.scarf.color.set(accent); this.shoe.color.set(base); this.tipMat.color.set(glow).lerp(new THREE.Color('#f1dfae'), 0.75);
+    this.scarf.color.set(accent);
+    if (this.pelt) {
+      const { body, belly, face, paw, quill } = this.pelt, cream = new THREE.Color('#f3dfbc');
+      body.color.set(base);
+      belly.color.set(base).lerp(cream, 0.72);
+      face.color.set(base).lerp(cream, 0.55);
+      paw.color.set(base).multiplyScalar(0.5);
+      quill.color.set(base).multiplyScalar(0.7);              // um tom abaixo: os espinhos se destacam do pelo
+      this.tipMat.color.set(base).lerp(cream, 0.35);
+    } else this.shoe.color.set(base);
   }
+
+  /** Remove o que vive fora de `root` (troca de personagem). */
+  dispose() { this.bolts?.dispose(); }
 
   land(speed) { this.squash = clamp(speed / 40, 0, 0.45); }
   jump() { this.squash = -0.2; }
@@ -212,6 +230,9 @@ export class CritterHero {
       j.rotation.y = Math.sin(time * 3 - i * 0.6) * 0.09;
     });
     this.scarfTail.rotation.x = -0.9 + 0.9 * smoothstep(1, 14, hs) + Math.sin(time * 14) * 0.12 * run;
+
+    // Raios só na corrida com Shift e de fato veloz
+    this.bolts?.update(dt, this.root.position, pl.sprinting && pl.hSpeed > 18 && state !== 'swim');
 
     this.root.updateMatrixWorld(true);
     this.arms[0].hand.getWorldPosition(this.handWorld[0]);

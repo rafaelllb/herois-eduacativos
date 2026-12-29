@@ -13,7 +13,11 @@ export const CHARACTERS = {
   },
   coandu: {
     label: 'Coandu', hint: 'veloz, rola longe (E)',
-    stats: { run: 18, sprint: 32, jump: 14.5, climb: 1, airJumps: 0, web: false, roll: true },
+    stats: {
+      run: 18, sprint: 32, jump: 14.5, climb: 1, airJumps: 0, web: false, roll: true,
+      // [2026-12-29] Criado: câmera própria (baixa, próxima e colada) para um herói pequeno e rápido — Rafael Brito
+      cam: { lift: 0.15, dist: 4.6, stretch: 1.6, side: 0, carry: 0.92, follow: 4 },
+    },
     make: (scene) => new CritterHero(scene, 'coandu'),
   },
   sagui: {
